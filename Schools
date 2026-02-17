@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Boston Area High Schools – US News Heatmap</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+
+<style>
+  body { margin: 0; }
+  #map { height: 100vh; width: 100%; }
+  .legend {
+    background: white;
+    padding: 10px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+</style>
+</head>
+
+<body>
+<div id="map"></div>
+
+<script>
+// ===================== SCHOOL DATA =====================
+const schools = [
+  ["Boston Latin School","Boston",42.337918,-71.101185,1],
+  ["Boston Latin Academy","Boston",42.300200,-71.088900,12],
+  ["John D. O’Bryant School of Math & Science","Boston",42.300800,-71.089600,5],
+  ["The English High School","Boston",42.314900,-71.099300,null],
+  ["Charlestown High School","Boston",42.378600,-71.059600,null],
+  ["East Boston High School","Boston",42.378000,-71.039300,null],
+  ["Brighton High School","Boston",42.346900,-71.149600,null],
+  ["Jeremiah E. Burke High School","Boston",42.297600,-71.072200,null],
+  ["Madison Park Technical Vocational High School","Boston",42.334400,-71.097700,null],
+
+  ["Lexington High School","Lexington",42.448000,-71.245000,3],
+  ["Belmont High School","Belmont",42.397700,-71.176600,9],
+  ["Winchester High School","Winchester",42.454900,-71.138200,17],
+  ["Wellesley High School","Wellesley",42.297900,-71.293500,20],
+  ["Brookline High School","Brookline",42.339900,-71.124600,41]
+];
+
+// ===================== MAP =====================
+const map = L.map("map").setView([42.35, -71.1], 10);
+
+L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+  attribution: "© OpenStreetMap, © Carto"
+}).addTo(map);
+
+// ===================== HEATMAP =====================
+const heatData = schools.map(s => {
+  const rank = s[4] === null ? 50 : s[4];
+  return [s[2], s[3], 1 / rank];
+});
+L.heatLayer(heatData, {radius: 25, blur: 15}).addTo(map);
+
+// ===================== MARKERS =====================
+schools.forEach(s => {
+  const popup = `<b>${s[0]}</b><br>${s[1]}<br>US News Rank: ${s[4] ?? "Unranked"}`;
+  L.circleMarker([s[2], s[3]], {radius:6, fillOpacity:0.9, color:"#000"}).addTo(map).bindPopup(popup);
+});
+
+// ===================== MUNICIPAL BOUNDARIES (simplified GeoJSON) =====================
+// NOTE: These are simplified polygons for demo; for research-grade maps use MassGIS shapefiles.
+const towns = {
+"type":"FeatureCollection",
+"features":[
+{"type":"Feature","properties":{"name":"Boston"},"geometry":{"type":"Polygon","coordinates":[[[-71.191,42.23],[-71.191,42.42],[-70.99,42.42],[-70.99,42.23],[-71.191,42.23]]]}},
+{"type":"Feature","properties":{"name":"Cambridge"},"geometry":{"type":"Polygon","coordinates":[[[-71.16,42.36],[-71.16,42.41],[-71.09,42.41],[-71.09,42.36],[-71.16,42.36]]]}},
+{"type":"Feature","properties":{"name":"Brookline"},"geometry":{"type":"Polygon","coordinates":[[[-71.16,42.31],[-71.16,42.35],[-71.11,42.35],[-71.11,42.31],[-71.16,42.31]]]}},
+{"type":"Feature","properties":{"name":"Lexington"},"geometry":{"type":"Polygon","coordinates":[[[-71.29,42.43],[-71.29,42.49],[-71.20,42.49],[-71.20,42.43],[-71.29,42.43]]]}},
+{"type":"Feature","properties":{"name":"Belmont"},"geometry":{"type":"Polygon","coordinates":[[[-71.21,42.37],[-71.21,42.42],[-71.17,42.42],[-71.17,42.37],[-71.21,42.37]]]}},
+{"type":"Feature","properties":{"name":"Winchester"},"geometry":{"type":"Polygon","coordinates":[[[-71.18,42.43],[-71.18,42.48],[-71.12,42.48],[-71.12,42.43],[-71.18,42.43]]]}},
+{"type":"Feature","properties":{"name":"Wellesley"},"geometry":{"type":"Polygon","coordinates":[[[-71.35,42.26],[-71.35,42.32],[-71.25,42.32],[-71.25,42.26],[-71.35,42.26]]]}}
+]
+};
+
+L.geoJSON(towns, {
+  style: {color:"#333", weight:1, fillOpacity:0}
+}).addTo(map);
+
+// ===================== LEGEND =====================
+const legend = L.control({position: "bottomright"});
+legend.onAdd = function () {
+  const div = L.DomUtil.create("div", "legend");
+  div.innerHTML = `
+  <b>US News Rank Heatmap</b><br>
+  Green = Better rank<br>
+  Red = Worse / Unranked<br>
+  Heat intensity = 1 / rank
+  `;
+  return div;
+};
+legend.addTo(map);
+
+</script>
+</body>
+</html>
